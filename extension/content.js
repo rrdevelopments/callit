@@ -423,7 +423,7 @@
     // Never hide the box under someone who is typing: the next key would go to Axiom's hotkeys.
     el.compose.hidden = !mode() && document.activeElement !== box;
     el.view.hidden = info.state !== 'done';
-    box.placeholder = mode() === 'update' ? 'Post an update…' : 'Why are you in this coin? (optional)';
+    box.placeholder = mode() === 'update' ? 'Post an update…' : 'Type your callout…';
     tick();
     position();
   }
