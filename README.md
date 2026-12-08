@@ -2,7 +2,7 @@
 
 Post and update your **pump.fun callouts** without leaving **Axiom**. A free, open-source Chrome extension.
 
-<img src="docs/card.png" width="640" alt="The card on Axiom and the popup with your callout">
+https://github.com/user-attachments/assets/27c96fda-89df-4ea4-9b2c-12b7f7de9ec2
 
 ## Install
 
@@ -25,6 +25,8 @@ Works in Chrome, Brave, Edge and other Chromium browsers. It takes about a minut
 3. Type your callout and press **Post callout**. Add images with the picture button, by pasting them, or by dropping them on the popup.
 
 In the way? Drag the popup by its top bar. Double-click the bar to put it back.
+
+<img src="docs/card.png" width="640" alt="The card on Axiom and the popup with your callout">
 
 Once it is up, click the card again to see your likes, replies, reposts and views, and to **post updates**. pump.fun makes you wait 2 minutes between them: the popup counts it down for you.
 
