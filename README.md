@@ -25,10 +25,12 @@ Works in Chrome, Brave, Edge and other Chromium browsers. It takes about a minut
 2. Click **Callout on pump.fun**. A popup opens.
 3. Say why, or leave it empty, and press **Post callout**. Add images with the picture button, by pasting them, or by dropping them on the popup.
 
+In the way? Drag the popup by its top bar. Double-click the bar to put it back.
+
 Once it is up, click the card again to see:
 
 - likes, replies, reposts and views
-- your images and updates, and a box to **post another**. pump.fun makes you wait 2 minutes between updates: the popup counts it down for you.
+- all your updates, also those posted on pump.fun, and a box to **post another**. pump.fun makes you wait 2 minutes between updates: the popup counts it down for you.
 
 ## It stays locked. Why?
 

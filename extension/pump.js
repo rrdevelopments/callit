@@ -78,16 +78,15 @@ export function readCallout(c) {
     reposts: (num(c.repostCount) ?? 0) + (num(c.quoteCount) ?? 0),
     views: num(c.viewCount),
     images: readImages(c),
-    updateCount: num(c.updateCount) ?? 0,
     updates: readUpdates(c.updates),
   };
 }
 
-// The author's updates, newest first: in the callout itself, or from GET /callout/{calloutId}/replies
+// The author's updates, newest first, from GET /callout/{calloutId}/replies
 export const readUpdates = (list) =>
   (Array.isArray(list) ? list : [])
     .filter((u) => u && !u.tombstone)
-    .map((u) => ({ content: str(u.content), createdAt: time(u.createdAt), likes: num(u.likeCount) ?? 0, images: readImages(u) }))
+    .map((u) => ({ content: str(u.content), createdAt: time(u.createdAt), likes: num(u.likeCount) ?? 0, replies: num(u.threadReplyCount) ?? 0, images: readImages(u) }))
     .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
 
 // GET /callout/eligibility/{mint} -> the state the card and the popup show

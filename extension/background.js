@@ -55,12 +55,13 @@ async function status(mint) {
   const info = await eligibility(mint);
   if (info.state !== 'done' || !info.calloutId) return info;
   const path = '/callout/' + info.calloutId;
-  const callout = (await call(path).then((r) => readCallout(r.body?.callout), () => null)) ?? info.callout;
-  // Some of pump.fun's reads count the updates but leave them out.
-  if (callout?.updateCount && !callout.updates.length) {
-    callout.updates = await call(path + '/replies?limit=50&filter=AUTHOR_ONLY').then((r) => readUpdates(r.body?.replies), () => []);
-  }
-  return { ...info, callout };
+  // The updates are the author's own replies. The callout itself says it has none (updateCount 0, updates []) even when it does.
+  const [fresh, updates] = await Promise.all([
+    call(path).then((r) => readCallout(r.body?.callout), () => null),
+    call(path + '/replies?limit=200&filter=AUTHOR_ONLY').then((r) => (r.status === 200 && Array.isArray(r.body?.replies) ? readUpdates(r.body.replies) : null), () => null),
+  ]);
+  const callout = fresh ?? info.callout;
+  return { ...info, callout: callout && { ...callout, updates } }; // null: could not be read
 }
 
 // The picture as the page sent it: { type, data } in base64

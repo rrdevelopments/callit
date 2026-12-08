@@ -80,6 +80,7 @@
     [hidden] { display: none !important; }
     button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; text-align: left; }
     button:focus-visible { outline: 2px solid #66ff99; outline-offset: 1px; }`;
+  const PIC_TALL = 220; // px, the tallest a picture alone in a post gets
   const FONT = '"Geist Variable", Geist, Inter, system-ui, sans-serif';
   const PILL = (size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(45 12 12)">
     <path d="M7 12V7a5 5 0 0 1 10 0v5z" fill="#fcfcfc"/><path d="M7 12h10v5a5 5 0 0 1-10 0z" fill="#66ff99"/></g></svg>`;
@@ -115,9 +116,10 @@
       :host { all: initial !important; display: none !important; }
       :host([open]) { display: block !important; position: fixed !important; left: var(--x, 12px) !important; top: var(--y, 12px) !important;
         z-index: 900 !important; width: 340px !important; max-width: calc(100vw - 16px) !important; font: 13px/18px ${FONT} !important; color: #ebebeb !important; }
-      .box { display: flex; flex-direction: column; max-height: min(560px, calc(100vh - 16px)); border-radius: 14px; background: #0e0f11;
+      .box { display: flex; flex-direction: column; max-height: min(680px, calc(100vh - 16px)); border-radius: 14px; background: #0e0f11;
         border: 1px solid #24272d; box-shadow: 0 12px 40px rgba(0, 0, 0, .6); overflow: hidden; }
-      .head { flex: none; display: flex; align-items: center; gap: 8px; padding: 11px 12px; border-bottom: 1px solid #1c1e22; }
+      .head { flex: none; display: flex; align-items: center; gap: 8px; padding: 11px 12px; border-bottom: 1px solid #1c1e22; cursor: grab; touch-action: none; user-select: none; }
+      .head:active { cursor: grabbing; }
       .head b { font-size: 14px; font-weight: 600; }
       .coin { flex: 1; min-width: 0; font-size: 12px; color: #757c8a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .close { width: 24px; height: 24px; border-radius: 6px; text-align: center; font-size: 16px; line-height: 22px; color: #9196a1; }
@@ -135,7 +137,8 @@
       .face img { width: 100%; height: 100%; object-fit: cover; }
       .pics { display: grid; gap: 2px; margin-top: 8px; border-radius: 12px; overflow: hidden; background: #24272d; }
       .pics img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; cursor: pointer; background: #15161a; }
-      .pics.n1 img { height: auto; max-height: 300px; }
+      .pics.n1 { width: fit-content; max-width: 100%; }
+      .pics.n1 img { width: auto; max-width: 100%; height: auto; max-height: ${PIC_TALL}px; }
       .pics.n2, .pics.n3, .pics.n4, .pics.n5 { aspect-ratio: 16 / 9; grid-template-columns: repeat(6, 1fr); grid-auto-rows: minmax(0, 1fr); }
       .pics img { grid-column: span 3; }
       .pics.n1 img { grid-column: auto; }
@@ -145,6 +148,7 @@
       .by { font-weight: 600; } .by span { font-weight: 400; color: #757c8a; }
       .words { margin-top: 1px; white-space: pre-wrap; overflow-wrap: anywhere; }
       .words.none { color: #757c8a; }
+      .words a { color: #66ff99; text-decoration: none; } .words a:hover { text-decoration: underline; }
       .counts { display: flex; gap: 22px; margin-top: 7px; font-size: 12px; color: #757c8a; }
       .counts span { display: flex; align-items: center; gap: 5px; }
       .compose { flex: none; padding: 12px; }
@@ -195,7 +199,7 @@
   const inPop = (s) => popRoot.querySelector(s);
   const el = {
     card: inCard('.card'), dot: inCard('.dot'), title: inCard('.title'), sub: inCard('.sub'),
-    coin: inPop('.coin'), close: inPop('.close'), body: inPop('.body'), compose: inPop('.compose'), hint: inPop('.hint'),
+    head: inPop('.head'), coin: inPop('.coin'), close: inPop('.close'), body: inPop('.body'), compose: inPop('.compose'), hint: inPop('.hint'),
     count: inPop('.count'), send: inPop('.send'), box: inPop('.box'), add: inPop('.add'), file: inPop('.file'), thumbs: inPop('.thumbs'), note: inPop('.note'), view: inPop('.view'),
   };
 
@@ -217,6 +221,18 @@
     likes: 'M12 20S4 15 4 9.5A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.5C20 15 12 20 12 20z',
     views: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
   };
+  // Links can be clicked, and are cut short the way pump.fun does it.
+  function linked(text) {
+    return text.split(/(https?:[/]{2}[^\s<>"]*[^\s<>".,;:!?)\]])/).map((s, i) => {
+      if (i % 2 === 0) return s;
+      const name = s.replace(/^https?:[/]{2}(www[.])?/, '');
+      const a = h('a', '', name.length > 30 ? name.slice(0, 27) + '…' : name);
+      a.href = a.title = s;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      return a;
+    });
+  }
   const SVG = 'http://www.w3.org/2000/svg';
   function count(kind, n) {
     const svg = document.createElementNS(SVG, 'svg');
@@ -289,6 +305,8 @@
     const justPosted = posted.mint === mint && Date.now() - posted.at < 60_000;
     if (justPosted && answer.state !== 'done') return; // never offer a second callout because pump.fun is slow to see the first
     if (answer.state === 'error' && info.state === 'done') return; // a failed refresh keeps what is on screen
+    const before = info.callout?.updates.length ?? 0;
+    if (answer.callout && !answer.callout.updates) answer.callout.updates = (info.calloutId === answer.calloutId && info.callout?.updates) || [];
     info = answer;
     if (info.state === 'denied') lockedSince ||= Date.now();
     else lockedSince = 0;
@@ -296,7 +314,9 @@
     const last = info.callout?.updates[0]?.createdAt;
     if (last) cooldownEnd = Math.max(cooldownEnd, Math.min(last, Date.now()) + UPDATE_COOLDOWN_MS);
     render();
+    if (isOpen() && (info.callout?.updates.length ?? 0) > before) toLatest();
   }
+  const toLatest = () => (el.body.scrollTop = el.body.scrollHeight);
 
   function close() {
     const focused = document.activeElement === box;
@@ -308,6 +328,7 @@
     pop.setAttribute('open', '');
     el.note.textContent = '';
     render();
+    if (info.callout?.updates.length) toLatest();
     if (!el.compose.hidden) box.focus({ preventScroll: true });
     if (Date.now() - lastCheck > 5000) check();
   }
@@ -432,11 +453,11 @@
       nth++;
       const face = h('div', 'face', info.avatar ? picture(info.avatar, nth, reuse) : name[0].toUpperCase());
       const main = h('div', 'main', h('div', 'by', name, h('span', '', when ? ` · ${age(when)}` : '')));
-      if (words || !images.length) main.append(h('div', words ? 'words' : 'words none', words || 'No text'));
+      if (words || !images.length) main.append(h('div', words ? 'words' : 'words none', ...(words ? linked(words) : ['No text'])));
       if (images.length) {
         const pics = images.map(({ url, ratio }, i) => {
           const img = picture(url, nth + '-' + i, reuse);
-          if (images.length === 1 && ratio) img.style.aspectRatio = ratio; // keeps its place while it loads
+          if (images.length === 1 && ratio) img.style.cssText = `aspect-ratio: ${ratio}; width: ${Math.round(PIC_TALL * ratio)}px`; // keeps its place while it loads
           img.onclick = (e) => e.isTrusted && view(url);
           return img;
         });
@@ -449,7 +470,7 @@
     if (mine.views != null) counts.append(count('views', mine.views));
     return [
       post(mine.createdAt, mine.thesis, mine.images, counts),
-      ...[...mine.updates].reverse().map((u) => post(u.createdAt, u.content, u.images, ...(u.likes ? [h('div', 'counts', count('likes', u.likes))] : []))),
+      ...[...mine.updates].reverse().map((u) => post(u.createdAt, u.content, u.images, h('div', 'counts', count('replies', u.replies), count('likes', u.likes)))),
     ];
   }
 
@@ -477,17 +498,69 @@
     box.readOnly = busy; // not `disabled`, for the same reason
   }
 
-  // The popup goes left of the card, over the chart's edge. Where there is no room, above it.
+  // The popup stays where the user dragged it. Until then it goes left of the card, over the chart's edge, or above it where
+  // there is no room.
+  const SPOT = 'pf-callouts-spot';
+  let spot = null; // { x, y }, its top left corner
+  try {
+    const s = JSON.parse(localStorage.getItem(SPOT));
+    if (Number.isFinite(s?.x) && Number.isFinite(s?.y)) spot = { x: s.x, y: s.y };
+  } catch {}
+
   function position() {
     if (!isOpen()) return;
-    const card = host.getBoundingClientRect();
     const wide = pop.offsetWidth;
     const tall = pop.offsetHeight;
     const fit = (v, size, max) => Math.max(8, Math.min(v, max - size - 8));
-    const beside = card.left - wide - 10 >= 8;
-    pop.style.setProperty('--x', (beside ? card.left - wide - 10 : fit(card.left, wide, innerWidth)) + 'px');
-    pop.style.setProperty('--y', fit(beside ? card.top : card.top - tall - 8, tall, innerHeight) + 'px');
+    let at = spot;
+    if (!at) {
+      const card = host.getBoundingClientRect();
+      const beside = card.left - wide - 10 >= 8;
+      at = beside ? { x: card.left - wide - 10, y: card.top } : { x: card.left, y: card.top - tall - 8 };
+    }
+    pop.style.setProperty('--x', fit(at.x, wide, innerWidth) + 'px');
+    pop.style.setProperty('--y', fit(at.y, tall, innerHeight) + 'px');
   }
+
+  // Drag it by its top bar. Double-click the bar to put it back.
+  let drag = null;
+  const keepSpot = () => {
+    try {
+      if (spot) localStorage.setItem(SPOT, JSON.stringify(spot));
+      else localStorage.removeItem(SPOT);
+    } catch {}
+  };
+  el.head.addEventListener('pointerdown', (e) => {
+    if (!e.isTrusted || e.button !== 0 || e.target === el.close) return;
+    const at = pop.getBoundingClientRect();
+    drag = { x: e.clientX, y: e.clientY, left: at.left, top: at.top, moved: false };
+    el.head.setPointerCapture(e.pointerId); // or the chart, an iframe, takes the mouse
+  });
+  el.head.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    drag.moved ||= Math.hypot(dx, dy) > 3;
+    if (!drag.moved) return;
+    spot = { x: drag.left + dx, y: drag.top + dy };
+    position();
+  });
+  el.head.addEventListener('lostpointercapture', () => {
+    if (drag?.moved) {
+      if (isOpen()) {
+        const at = pop.getBoundingClientRect();
+        spot = { x: at.left, y: at.top }; // inside the window
+      }
+      keepSpot();
+    }
+    drag = null;
+  });
+  el.head.addEventListener('dblclick', (e) => {
+    if (!e.isTrusted || e.target === el.close) return;
+    spot = null;
+    keepSpot();
+    position();
+  });
 
   // ---- Clicks: only real ones. A script on the page cannot press these buttons. -----------------------------------------------
   const view = (url) => window.open(url, '_blank', 'noopener');
@@ -549,7 +622,7 @@
         info = { ...info, state: 'done', calloutId: res.calloutId, callout, blocked: null };
       } else {
         cooldownEnd = now + UPDATE_COOLDOWN_MS;
-        info.callout?.updates.unshift({ content: text.trim(), createdAt: now, likes: 0, images });
+        info.callout?.updates.unshift({ content: text.trim(), createdAt: now, likes: 0, replies: 0, images });
       }
     } else {
       if (res.code === 'COOLDOWN' && what === 'update' && !waitMs()) cooldownEnd = Date.now() + UPDATE_COOLDOWN_MS;
@@ -557,7 +630,7 @@
     }
     drawShots();
     render();
-    if (res.ok) el.body.scrollTop = el.body.scrollHeight;
+    if (res.ok) toLatest();
     setTimeout(() => target === mint && !busy && check(), 4000); // the real numbers, or what really happened
   });
 
